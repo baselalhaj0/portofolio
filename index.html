@@ -3,29 +3,37 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Nothing to see here</title>
-  <meta name="description" content="Nothing to see here... just a cat.">
-  <meta name="theme-color" content="#0b0d12">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐱</text></svg>">
+  <title>baselalhaj</title>
+  <meta name="description" content="Step through the portal.">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='40' fill='none' stroke='%2339ff7a' stroke-width='12'/></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
 </head>
 <body>
-  <div class="stars" id="stars" aria-hidden="true"></div>
+  <canvas id="scene" aria-hidden="true"></canvas>
 
-  <main>
-    <button class="cat-wrap" id="cat" type="button" aria-label="A tiny ASCII cat. Click to pet it.">
-      <span class="bubble" id="bubble" aria-hidden="true">meow!</span>
-      <pre class="cat" id="cat-art" aria-hidden="true"></pre>
-      <span class="shadow" aria-hidden="true"></span>
-    </button>
+  <button id="enter" class="enter" type="button" aria-label="Enter the portal">
+    <span class="enter-text">click / tap to enter</span>
+  </button>
 
+  <div id="flash" class="flash" aria-hidden="true"></div>
+
+  <section id="inside" class="inside" aria-live="polite">
     <h1><span id="typed"></span><span class="caret" aria-hidden="true"></span></h1>
-    <p class="hint">(psst… click the cat)</p>
-  </main>
+    <button id="back" class="back" type="button">↺ back to the portal</button>
+  </section>
 
-  <script src="script.js"></script>
+  <script type="module" src="main.js"></script>
 </body>
 </html>
