@@ -79,6 +79,7 @@ const GLYPH_FRAG = /* glsl */`
 /* Portal: spiral of binary digits                                     */
 /* ------------------------------------------------------------------ */
 const portal = new THREE.Group();
+portal.rotation.x = -1.0; // tilt the disk back so it reads as a galaxy, not a hole
 scene.add(portal);
 const PORTAL_R = 1.9;
 
@@ -94,9 +95,9 @@ const ARMS = 3;
 for (let i = 0; i < N; i++) {
   aLife[i] = Math.random();
   const arm = (i % ARMS) / ARMS * Math.PI * 2;
-  // gaussian-ish spread around each arm
-  const spread = (Math.random() + Math.random() + Math.random() - 1.5) * 0.9;
-  aTheta[i] = arm + spread;
+  // tight gaussian-ish spread around each arm; 1 in 4 stars scattered across the disk
+  const spread = (Math.random() + Math.random() + Math.random() - 1.5) * 0.5;
+  aTheta[i] = Math.random() < 0.25 ? Math.random() * Math.PI * 2 : arm + spread;
   aSpeed[i] = 0.7 + Math.random() * 0.6;
   aGlyph[i] = Math.random() < 0.5 ? 0 : 1;
   aSize[i] = 0.55 + Math.random() * 0.9;
@@ -144,20 +145,16 @@ const portalMat = new THREE.ShaderMaterial({
     void main() {
       float t = uTime;
       float boost = 1.0 + uEnter * 5.0;
-      // particles drift inward and respawn at the rim
-      float life = fract(aLife + t * 0.045 * aSpeed * boost);
-      float r = mix(0.06, 1.0, 1.0 - life);
+      // stars packed toward the centre, on fixed orbits
+      float r = mix(0.03, 1.0, pow(aLife, 1.4));
 
-      // logarithmic spiral arms, spinning faster near the core
-      float ang = aTheta - 2.6 * log(r) + t * (0.55 + 0.35 / (r + 0.2)) * aSpeed * boost;
-
-      // wobbly, slime-like rim
-      float wob = 1.0 + 0.022 * sin(ang * 3.0 + t * 1.3) + 0.014 * sin(ang * 7.0 - t * 2.1 + aSeed * 6.0);
-      float rr = r * wob * uRadius;
+      // logarithmic spiral arms rotating as one pattern (same rate as the disk shader)
+      float ang = aTheta - 2.6 * log(r) + t * 0.12 * boost + (aSpeed - 1.0) * 0.15;
+      float rr = r * uRadius;
 
       vec3 pos = vec3(cos(ang) * rr, sin(ang) * rr, 0.0);
-      // funnel: the core sinks away from the viewer
-      pos.z = -pow(1.0 - r, 2.0) * 2.4 + (aSeed - 0.5) * 0.12;
+      // thin disk with a puffy central bulge
+      pos.z = (aSeed - 0.5) * 0.08 + (fract(aSeed * 7.13) - 0.5) * 0.9 * exp(-r * 5.0);
 
       vec4 mv = modelViewMatrix * vec4(pos, 1.0);
       gl_Position = projectionMatrix * mv;
@@ -167,12 +164,13 @@ const portalMat = new THREE.ShaderMaterial({
       float flick = step(0.93, fract(sin(floor(t * 6.0 + aSeed * 50.0) * 12.9898 + aSeed * 78.233) * 43758.5453));
       vGlyph = abs(aGlyph - flick);
 
-      vec3 rim = vec3(0.10, 0.85, 0.30);
-      vec3 core = vec3(0.80, 1.00, 0.45);
-      vColor = mix(core, rim, smoothstep(0.1, 0.9, r));
+      vec3 arms = vec3(0.45, 0.60, 1.00);
+      vec3 core = vec3(1.00, 0.85, 0.55);
+      vColor = mix(core, arms, smoothstep(0.08, 0.5, r));
+      vColor = mix(vColor, vec3(1.0, 0.45, 0.75), step(0.95, fract(aSeed * 13.7)) * step(0.3, r)); // pink nebulae
       vColor += vec3(0.5) * step(0.985, aSeed); // a few hot white digits
-      float fadeRim = smoothstep(1.0, 0.86, r);
-      float fadeCore = smoothstep(0.06, 0.22, r);
+      float fadeRim = smoothstep(1.0, 0.8, r);
+      float fadeCore = smoothstep(0.02, 0.08, r);
       vAlpha = fadeRim * fadeCore * mix(0.3, 0.8, aSeed);
     }
   `,
@@ -215,30 +213,20 @@ const disk = new THREE.Mesh(
         vec2 p = (vUv - 0.5) * 2.9;          // portal radius == 1.0
         float r = length(p);
         float a = atan(p.y, p.x);
-        float t = uTime * (1.0 + uEnter * 4.0);
+        float t = uTime * 0.12 * (1.0 + uEnter * 5.0);  // same rotation as the digit stars
 
-        // swirl coordinates
-        float sw = a + 2.6 * log(max(r, 0.02)) + t * 0.9;
-        vec2 q = vec2(cos(sw), sin(sw)) * (1.5 + r * 2.0);
-        float n = fbm(q * 1.4 + vec2(t * 0.15, -t * 0.1));
-        float bands = 0.5 + 0.5 * sin(sw * 3.0 + n * 4.0);
+        // arm coordinate: 0 on an arm, matches the particle spiral
+        float sw = a + 2.6 * log(max(r, 0.02)) - t;
+        float n = fbm(p * 4.0 + vec2(cos(sw), sin(sw)));
+        float arms = pow(0.5 + 0.5 * cos(3.0 * sw + (n - 0.5) * 1.5), 3.0);
+        float dust = smoothstep(0.7, 1.0, 0.5 + 0.5 * cos(3.0 * sw - 0.7)) * smoothstep(0.1, 0.3, r);
 
-        float edge = 1.0 + 0.022 * sin(a * 3.0 + uTime * 1.3) + 0.014 * sin(a * 7.0 - uTime * 2.1) + (fbm(vec2(cos(a), sin(a)) * 1.6 + vec2(uTime * 0.35, -uTime * 0.2)) - 0.5) * 0.1;
-        float inside = smoothstep(edge, edge - 0.05, r);
-        float rimLine = exp(-pow((r - edge) * 24.0, 2.0));
-        float halo = exp(-max(r - edge, 0.0) * 5.0) * (1.0 - inside);
-
-        vec3 deep = vec3(0.0, 0.07, 0.02);
-        vec3 mid = vec3(0.05, 0.6, 0.15);
-        vec3 bright = vec3(0.65, 1.0, 0.35);
-
-        vec3 col = mix(deep, mid, n * bands) * inside * 0.6;
-        col += bright * pow(n * bands, 3.0) * inside * 0.45;
-        col += vec3(0.85, 1.0, 0.6) * exp(-r * 6.0) * 0.3;       // hot core
-        col += vec3(0.55, 1.0, 0.3) * rimLine * 0.75;              // rim
-        col += vec3(0.05, 0.6, 0.2) * halo * 0.15;                 // outer glow
-        float alpha = clamp(max(max(inside, rimLine), halo), 0.0, 1.0);
-        gl_FragColor = vec4(col, alpha);
+        vec3 col = vec3(0.30, 0.40, 1.00) * arms * (0.5 + 0.9 * n) * exp(-r * 2.2) * smoothstep(1.1, 0.5, r) * 0.55;
+        col *= 1.0 - 0.7 * dust;                                     // dark dust lanes
+        col += vec3(0.20, 0.15, 0.45) * exp(-r * 2.5) * 0.25;        // faint violet haze
+        col += vec3(1.00, 0.80, 0.50) * exp(-r * r * 40.0) * 0.9;    // bright bulge
+        col += vec3(1.00, 0.70, 0.45) * exp(-r * 5.0) * 0.25;
+        gl_FragColor = vec4(col, 1.0);
       }
     `,
   }),
