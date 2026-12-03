@@ -1,6 +1,7 @@
 // Isometric pixel park. Everyone who ever joined (stored in D1 via /api/people) walks around as an NPC.
 
 const ME_KEY = 'park.me';            // this device's own visitor, so the popup only shows once
+const SKIP_KEY = 'park.skip';        // visitor chose to only watch: don't ask again on every visit
 const N = 18;                         // map is N x N tiles
 const TW = 32, TH = 16;               // tile size in art pixels
 const OY = 56;                        // headroom above the map for trees and hedges
@@ -368,6 +369,19 @@ const form = document.getElementById('join-form');
 const nameInput = document.getElementById('name');
 const errorEl = document.getElementById('error');
 const submitBtn = document.getElementById('submit');
+const openJoinBtn = document.getElementById('open-join');
+
+function openJoin() { modal.hidden = false; nameInput.focus(); }
+function closeJoin() {
+  modal.hidden = true;
+  openJoinBtn.hidden = !!me;
+}
+document.getElementById('skip').addEventListener('click', () => {
+  try { localStorage.setItem(SKIP_KEY, '1'); } catch { /* fine: they'll just be asked again */ }
+  closeJoin();
+});
+openJoinBtn.addEventListener('click', openJoin);
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.hidden) document.getElementById('skip').click(); });
 
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -388,7 +402,7 @@ form.addEventListener('submit', async (e) => {
     try { localStorage.setItem(ME_KEY, JSON.stringify(me)); } catch { /* private mode: they'll just see the popup again next time */ }
     addPerson(me, [C, N - 2]);
     updateCount();
-    modal.hidden = true;
+    closeJoin();
   } catch {
     errorEl.textContent = 'Nu am putut salva numele. Mai încearcă o dată.';
   } finally {
@@ -398,7 +412,11 @@ form.addEventListener('submit', async (e) => {
 
 document.fonts.load("16px 'Pixelify Sans'").finally(() => {
   loadPeople();
-  if (!me) { modal.hidden = false; nameInput.focus(); }
+  let skipped = false;
+  try { skipped = localStorage.getItem(SKIP_KEY) === '1'; } catch { /* ask */ }
+  if (me) openJoinBtn.hidden = true;
+  else if (skipped) openJoinBtn.hidden = false;
+  else modal.hidden = false;
   setInterval(async () => {
     try {
       const res = await fetch('/api/people', { cache: 'no-store' });

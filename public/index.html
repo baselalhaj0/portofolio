@@ -17,11 +17,13 @@
 
   <div id="hud" class="hud" hidden>
     <span id="count"></span>
+    <button type="button" id="open-join" class="hud-btn" hidden>apari și tu</button>
   </div>
 
   <div id="join" class="modal" role="dialog" aria-modal="true" aria-labelledby="join-title" hidden>
     <form id="join-form" class="card" novalidate>
       <h1 id="join-title">Bun venit în parc!</h1>
+      <p class="intro">Vrei să apari și tu în parc? Alege un nume și te plimbi printre ceilalți. Sau poți doar să te uiți.</p>
       <label class="field">
         <span>Cum te cheamă?</span>
         <input id="name" name="name" maxlength="16" autocomplete="nickname" required>
@@ -32,7 +34,8 @@
         <label><input type="radio" name="gender" value="m"> <span>băiat</span></label>
       </fieldset>
       <p id="error" class="error" role="alert"></p>
-      <button type="submit" id="submit">Intră în parc</button>
+      <button type="submit" id="submit">Vreau să apar în parc</button>
+      <button type="button" id="skip" class="skip">Nu acum, doar mă uit</button>
     </form>
   </div>
 
