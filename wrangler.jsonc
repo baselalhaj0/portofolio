@@ -1,0 +1,9 @@
+{
+  "name": "portofolio",
+  "main": "worker.js",
+  "compatibility_date": "2025-06-01",
+  "assets": { "directory": "./public" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "park", "database_id": "a0d01667-6974-4791-9f73-e5a4945080fa" }
+  ]
+}

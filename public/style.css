@@ -1,0 +1,98 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  font-family: "Pixelify Sans", ui-monospace, monospace;
+  color: #2b2233;
+  background: linear-gradient(#8fd3f0 0%, #c9ecf7 60%, #e9f7d9 100%);
+}
+
+#park {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+}
+
+.hud {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  padding: 6px 10px;
+  background: #fff8e7;
+  border: 3px solid #2b2233;
+  box-shadow: 3px 3px 0 #2b2233;
+  font-size: 12px;
+}
+
+/* ---------- join popup ---------- */
+.modal {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(30, 40, 60, 0.35);
+}
+.modal[hidden], .hud[hidden] { display: none; }
+
+.card {
+  width: min(340px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px 20px;
+  background: #fff8e7;
+  border: 4px solid #2b2233;
+  box-shadow: 6px 6px 0 #2b2233;
+  animation: pop 0.25s steps(4) both;
+}
+@keyframes pop { from { transform: scale(0.85); opacity: 0; } }
+
+.card h1 { font-size: 20px; font-weight: 400; line-height: 1.2; }
+
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.field input {
+  font: inherit;
+  font-size: 16px;
+  padding: 8px 10px;
+  border: 3px solid #2b2233;
+  background: #fff;
+  color: inherit;
+  outline: none;
+}
+.field input:focus { border-color: #3f8a3a; box-shadow: 0 0 0 3px #b8e6a8; }
+
+.gender { border: 0; display: flex; gap: 10px; flex-wrap: wrap; }
+.gender legend { font-size: 13px; margin-bottom: 6px; }
+.gender label { flex: 1; cursor: pointer; }
+.gender input { position: absolute; opacity: 0; pointer-events: none; }
+.gender span {
+  display: block;
+  text-align: center;
+  padding: 8px 0;
+  border: 3px solid #2b2233;
+  background: #fff;
+  font-size: 14px;
+}
+.gender input:checked + span { background: #ffd36e; }
+.gender input:focus-visible + span { box-shadow: 0 0 0 3px #b8e6a8; }
+
+.error { min-height: 1em; font-size: 11px; color: #c0392b; }
+
+button[type="submit"] {
+  font: inherit;
+  font-size: 15px;
+  padding: 10px;
+  border: 3px solid #2b2233;
+  background: #6cc24a;
+  color: #fff;
+  text-shadow: 2px 2px 0 #2b2233;
+  box-shadow: 3px 3px 0 #2b2233;
+  cursor: pointer;
+}
+button[type="submit"]:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #2b2233; }
+button[type="submit"]:disabled { opacity: 0.6; cursor: wait; }

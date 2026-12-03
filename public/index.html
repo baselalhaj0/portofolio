@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Parcul</title>
+  <meta name="description" content="Un parc pixelat în care apare fiecare vizitator.">
+  <meta name="theme-color" content="#8fd3f0">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌳</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="park" role="img" aria-label="Un parc pixelat cu fântână, flori și vizitatori care se plimbă"></canvas>
+
+  <div id="hud" class="hud" hidden>
+    <span id="count"></span>
+  </div>
+
+  <div id="join" class="modal" role="dialog" aria-modal="true" aria-labelledby="join-title" hidden>
+    <form id="join-form" class="card" novalidate>
+      <h1 id="join-title">Bun venit în parc!</h1>
+      <label class="field">
+        <span>Cum te cheamă?</span>
+        <input id="name" name="name" maxlength="16" autocomplete="nickname" required>
+      </label>
+      <fieldset class="gender">
+        <legend>Ești…</legend>
+        <label><input type="radio" name="gender" value="f" required> <span>fată</span></label>
+        <label><input type="radio" name="gender" value="m"> <span>băiat</span></label>
+      </fieldset>
+      <p id="error" class="error" role="alert"></p>
+      <button type="submit" id="submit">Intră în parc</button>
+    </form>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
