@@ -16,6 +16,7 @@ export default {
     ).run();
 
     if (req.method === 'GET') {
+      // LIMIT must match API_LIMIT in public/game.js
       const { results } = await env.DB.prepare('SELECT id, name, gender FROM people ORDER BY id DESC LIMIT 300').all();
       return json(results);
     }

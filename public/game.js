@@ -352,15 +352,33 @@ function updateCount() {
   countEl.textContent = `${people.size} ${people.size === 1 ? 'vizitator' : 'vizitatori'} în parc`;
 }
 
-async function loadPeople() {
+const API_LIMIT = 300; // must match LIMIT in worker.js
+// The database is the source of truth: add newcomers, drop anyone who was deleted (this device's own visitor too).
+async function syncPeople(first) {
+  let list;
   try {
     const res = await fetch('/api/people', { cache: 'no-store' });
     if (!res.ok) throw new Error(res.status);
-    for (const p of await res.json()) addPerson(p);
+    list = await res.json();
   } catch (e) {
-    console.warn('could not load visitors', e);
+    // offline: keep what we have, never forget the visitor over a network error
+    if (first && me) addPerson(me, [C, N - 2]);
+    if (first) updateCount();
+    return;
   }
-  if (me) addPerson(me, [C, N - 2]);
+  const ids = new Set(list.map((p) => p.id));
+  // newcomers walk in through the front entrance; on first load everyone is already somewhere in the park
+  for (const p of list) addPerson(p, first ? null : [C, N - 1]);
+  // shortcut: past API_LIMIT the oldest visitors fall off the list, so we can't tell deleted from old; paginate if the park gets that big
+  if (list.length < API_LIMIT) {
+    for (const id of people.keys()) if (!ids.has(id)) people.delete(id);
+    if (me && !ids.has(me.id)) {
+      me = null;
+      try { localStorage.removeItem(ME_KEY); localStorage.removeItem(SKIP_KEY); } catch { /* nothing stored */ }
+      openJoin();
+    }
+  }
+  if (first && me) addPerson(me, [C, N - 2]);
   updateCount();
 }
 
@@ -411,20 +429,12 @@ form.addEventListener('submit', async (e) => {
 });
 
 document.fonts.load("16px 'Pixelify Sans'").finally(() => {
-  loadPeople();
+  syncPeople(true);
   let skipped = false;
   try { skipped = localStorage.getItem(SKIP_KEY) === '1'; } catch { /* ask */ }
   if (me) openJoinBtn.hidden = true;
   else if (skipped) openJoinBtn.hidden = false;
   else modal.hidden = false;
-  setInterval(async () => {
-    try {
-      const res = await fetch('/api/people', { cache: 'no-store' });
-      if (!res.ok) return;
-      // newcomers walk in through the front entrance
-      for (const p of await res.json()) if (!people.has(p.id)) addPerson(p, [C, N - 1]);
-      updateCount();
-    } catch { /* offline: keep the park as it is */ }
-  }, 20000);
+  setInterval(() => syncPeople(false), 20000);
   requestAnimationFrame(frame);
 });
